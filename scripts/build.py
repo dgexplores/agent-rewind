@@ -1,0 +1,50 @@
+"""Build an executable zipapp and a static, trace-backed walkthrough."""
+
+import json
+import shutil
+import sys
+import tempfile
+import uuid
+import zipapp
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rewind.__main__ import run_worker
+from rewind.demo import CASES, Policy, build, inspect
+
+
+def generate():
+    dist = Path("dist")
+    site = dist / "site"
+    shutil.copytree("rewind/web", site, dirs_exist_ok=True)
+    with tempfile.TemporaryDirectory() as temp:
+        base = Path(temp)
+        shutil.copytree("rewind", base / "app" / "rewind", ignore=shutil.ignore_patterns("__pycache__"))
+        zipapp.create_archive(base / "app", dist / "agent-rewind.pyz", main="rewind.__main__:main")
+        engine = build(base)
+        traces = {}
+        for name, spec in CASES.items():
+            key = engine.start(spec, str(uuid.uuid4()), Policy())
+            run_worker(base, key, True)
+            paused = inspect(engine, key)
+            run_worker(base, key, False)
+            recovered = inspect(engine, key)
+            other = engine.start(spec, str(uuid.uuid4()), Policy())
+            normal = engine.advance(other)
+            if normal["phase"] == "complete":
+                assert paused["effects"][0]["receipt"] == recovered["outputs"][0]["receipt"]
+                assert recovered["effects"][0]["attempts"] == 2
+                assert len(recovered["effects"]) == len(spec["steps"])
+            else:
+                assert not recovered["effects"]
+            traces[name] = {
+                "paused": paused,
+                "recovered": recovered,
+                "normal": inspect(engine, other),
+                "comparison": engine.compare(key, Policy(30)),
+            }
+        (site / "traces.json").write_text(json.dumps({"cases": CASES, "traces": traces}))
+
+
+if __name__ == "__main__":
+    generate()

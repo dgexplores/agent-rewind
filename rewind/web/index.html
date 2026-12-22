@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Rewind · Recovery lab</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<strong><i aria-hidden="true">◀◀</i> Agent Rewind</strong>
+<div class="right"><span id="mode">Local sandbox</span><a href="https://github.com/dgexplores/agent-rewind">Source ↗</a></div>
+</div></header>
+<main>
+<div class="top"><div><p class="eyebrow">Workflow recovery lab</p><h1>Pick up where the agent stopped.</h1></div>
+<select id="history" aria-label="Recent runs"><option value="">Recent runs</option></select></div>
+<nav aria-label="Workflow cases" id="cases"></nav>
+<section class="grid">
+<div class="panel">
+<div class="top"><h2 id="subject"></h2><span id="state"></span></div>
+<p id="intro"></p>
+<ol id="trace"></ol>
+<div class="buttons"><button id="primary">Crash after refund</button><button id="secondary">Run normally</button></div>
+<div id="comparison" hidden></div>
+</div>
+<aside>
+<div class="paper">
+<div class="top"><h3>Tool receipt</h3><span class="stamp" id="stamp"></span></div>
+<h2 id="amount"></h2>
+<dl id="receipt"></dl>
+<div class="barcode" aria-hidden="true"></div>
+<small id="code"></small>
+</div>
+<div class="note" id="insight"></div>
+</aside>
+</section>
+<details><summary>Inspect checkpoints &amp; tool records</summary><pre id="raw"></pre></details>
+<p id="error" role="alert"></p>
+<footer><span id="context">Synthetic data · Local SQLite storage</span><span>Agent Rewind / Recovery lab</span></footer>
+<div role="status" class="sr" id="announce"></div>
+</main></body></html>
