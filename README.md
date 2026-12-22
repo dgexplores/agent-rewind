@@ -10,6 +10,12 @@ Agent Rewind lets you reproduce that failure, restart the workflow and inspect t
 
 The browser lab executes each run in a new Web Worker. It stores checkpoints and tool receipts in separate IndexedDB stores on your device. Use a current browser with site storage enabled. The Python app runs a real child process and stops it immediately after a synthetic tool commits. All customers, payments, stock movements and notifications are fixtures.
 
+## [Try CSV recovery in your browser](https://dgexplores.github.io/agent-rewind/orders.html)
+
+Download the sample, select it and choose **Import & crash**. Reload the tab and resume without selecting the file again. Download the reconciliation CSV. Reimporting the original returns its original report with zero new orders. The overlapping sample adds one order and skips one. A conflicting amount rejects the incoming batch.
+
+The browser worker reads up to 2 MB locally. Orders and receipts persist in IndexedDB on this browser profile until cleared or evicted. Use test data on the public site. The Python CLI below is the separate local SQLite option.
+
 ## Use it for daily order imports
 
 A shop exports orders more than once a day. Two exports can overlap, or a laptop can stop between a database commit and report generation. The **orders command** writes real SQLite rows and a per-order reconciliation CSV on your own machine. It runs offline. Store files outside the repository in a dedicated, private directory.

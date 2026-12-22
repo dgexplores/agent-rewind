@@ -611,3 +611,14 @@ aside {
 #genai { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 #infer { background: #e2f2e8; color: #124b39; }
 #inference { margin-top: .55rem; font-size: .92rem; overflow-wrap:anywhere; }
+
+.csv-link {display:inline-block;color:var(--forest);font-weight:600;margin-top:1rem}
+.orders p,.orders pre,.orders .grid {margin:1.1rem 0}
+.orders pre {background:#edf2ee;padding:1rem;overflow:auto;max-height:18rem}
+.orders input {display:block;padding:1rem 0;width:100%}
+.orders input::file-selector-button {padding:.6rem;border:1px solid var(--line);border-radius:8px;margin-right:.7rem}
+.orders #download {font-weight:650;color:var(--forest)}
+.orders button[hidden] {display:none}
+.orders .stamp {font-size:.65rem}
+.orders .paper .top {flex-wrap:wrap}
+.orders #clear {flex-shrink:0}

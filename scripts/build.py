@@ -20,6 +20,14 @@ def generate():
     (site / "cases.json").write_text(json.dumps({"cases": CASES}))
     (site / "traces.json").unlink(missing_ok=True)
     shutil.copyfile("docs/demo.mp4", site / "demo.mp4")
+    shutil.copyfile("examples/orders.csv", site / "orders.csv")
+    index = site / "index.html"
+    index.write_text(
+        index.read_text().replace(
+            '<nav aria-label="Workflow cases"',
+            '<a class="csv-link" href="orders.html">Import order CSV →</a><nav aria-label="Workflow cases"',
+        )
+    )
     samples = json.loads((site / "evaluation.json").read_text())
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp)
