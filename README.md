@@ -1,8 +1,12 @@
 # Agent Rewind
 
+[**Watch a shop reconcile two order exports · 1 min 23 sec**](https://dgexplores.github.io/agent-rewind/orders.mp4) · [Try it in your browser](https://dgexplores.github.io/agent-rewind/orders.html)
+
+A supervisor rejects a file, approves it after review and recovers the batch after a crash. Watch the evening shift catch a repeat order and a conflicting amount. The last nine seconds show the separate local MCP test results.
+
 ## Review an order import before it writes
 
-[Open the order desk](https://dgexplores.github.io/agent-rewind/orders.html). Select the morning CSV and choose **Import & simulate crash**. Reject the proposal first. The register stays unchanged. Repeat and approve, then refresh and resume. Three orders add ₹2,638 once. The original video predates the approval dialog.
+[Open the order desk](https://dgexplores.github.io/agent-rewind/orders.html). Select the morning CSV and choose **Import & simulate crash**. Reject the proposal first. The register stays unchanged. Repeat and approve, then refresh and resume. Three orders add ₹2,638 once.
 
 The browser uses a LangGraph pause before the review node. Its approval is session-only. Refreshing before approval cancels the request. After the write, IndexedDB handles recovery. This is a rehearsal on one device.
 
