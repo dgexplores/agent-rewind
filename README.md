@@ -1,0 +1,92 @@
+# Agent Rewind
+
+A refund succeeds. The agent crashes before it saves the receipt. **Is it safe to retry?**
+
+Agent Rewind lets you reproduce that failure, restart the workflow and inspect the tool’s own records. Then you can compare a different policy or language model on the same input without issuing another refund.
+
+[**Try the interactive walkthrough**](https://dgexplores.github.io/agent-rewind/) · [Watch the 52-second demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
+
+[![Interrupted refund with one provider receipt and zero saved checkpoints](docs/recovery.png)](https://dgexplores.github.io/agent-rewind/)
+
+The browser walkthrough replays traces captured by CI. The Python app runs a real child process and stops it immediately after a synthetic tool commits. All customers, payments, stock movements and notifications are fixtures.
+
+## Try it locally
+
+Use Python 3.11–3.14. The dashboard runs with the standard library and works offline.
+
+```bash
+git clone https://github.com/dgexplores/agent-rewind.git
+cd agent-rewind
+python3 -m rewind
+```
+
+Open [localhost on port 8765](http://127.0.0.1:8765/). If you downloaded the single-file release, run `python3 agent-rewind.pyz` instead. Use `--port 8766` for a busy port or `--data ./fresh-demo` for a separate sandbox.
+
+### One-minute demo
+
+1. Choose **Customer refund** and **Run & crash worker**. In the hosted walkthrough, choose **Show worker crash**. The first tool recorded an $84 refund. The agent saved zero checkpoints.
+2. Read the receipt ID, then choose **Resume workflow**. The ID stays the same. The provider saw two attempts and recorded one refund. Closing the support case creates a separate receipt.
+3. Choose **Compare decisions**. The original risk limit was 60. A limit of 30 sends this case, scored 42, to review. The comparison cannot dispatch an action through the engine.
+4. Switch to **Inventory hold**. Complete the flow and compare again. This time the recorded model disagrees with the stricter rule. Expand **Inspect checkpoints & tool records** to see exactly what changed.
+
+For a restart demonstration, quit the Python server after the crash and start it again in the same directory. Choose the interrupted case under **Recent runs**.
+
+## How the recovery works
+
+The application commits its input, ordered steps and decision before starting a worker. Each tool receives a stable operation key derived from the run ID and step index. The simulated provider stores a receipt and enforces uniqueness in a second SQLite database.
+
+```mermaid
+sequenceDiagram
+    participant A as Worker
+    participant DB as Checkpoints
+    participant T as Tool ledger
+    A->>DB: Save plan
+    A->>T: Execute operation K
+    T->>T: Commit receipt R
+    Note over A: Process exits before checkpoint
+    participant B as New worker
+    B->>DB: Read first unfinished step
+    B->>T: Retry operation K
+    T-->>B: Return existing receipt R
+    B->>DB: Save R and continue
+```
+
+The engine provides **at-least-once attempts**. A tool must honor the key across retries or support reconciliation by a stable business reference. A provider that forgets keys or performs an unkeyed side effect can duplicate work. Each new run represents a new business operation.
+
+| Scenario | Tool sequence | Expected result |
+| --- | --- | --- |
+| Customer refund | Refund → close case | One refund receipt after retry |
+| Inventory hold | Reserve → pick list → notify | Three checkpoints, one reservation |
+| Support escalation | Create ticket → assign responder | One ticket |
+| Customer notice | Queue notice → update log | One queued notification |
+| Access request | Evaluate privileged access | Human review, zero tool calls |
+
+## Evaluate a model before changing an agent
+
+The main workflow follows a deterministic policy. The comparison panel shows a saved Qwen 2.5 0.5B response by default. In the [five-case run](rewind/web/evaluation.json) the model selected review for every case. Three decisions matched the stricter policy. The inventory and delivery cases went to unnecessary review. Five examples illustrate a failure mode and cannot establish general model accuracy.
+
+To run inference locally with Ollama running on port 11434, use a model you have installed.
+
+```bash
+ollama pull qwen2.5:0.5b
+python3 scripts/evaluate.py qwen2.5:0.5b
+REWIND_MODEL=qwen2.5:0.5b python3 -m rewind
+```
+
+Live comparisons send only the saved synthetic input to the local model. The model receives no tool credentials. An invalid decision fails validation. The recorded fixtures remain reproducible even if a model changes.
+
+## Integrate a workflow
+
+Install with `python3 -m pip install .` in a virtual environment, or run the example from the checkout with `python3 -m examples.archive`. Register trusted Python adapters, supply an ordered specification and persist the request UUID before the first attempt. The [archive example](examples/archive.py) demonstrates an independent workflow. See [integration and failure semantics](docs/architecture.md) for the adapter contract.
+
+## Verify and ship
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 scripts/build.py
+python3 dist/agent-rewind.pyz --help
+```
+
+The suite exercises actual process death, retries after later steps, concurrent resumes, changed requests, invalid model output and HTTP boundaries. The build generates new traces, checks receipt identity and creates a portable Python app. [CI](.github/workflows/verify.yml) runs on four Python versions. Successful main builds publish GitHub Pages. Version tags publish a checksummed executable archive.
+
+[Design and trade-offs](docs/architecture.md) · [Operations, tests and release guide](docs/operations.md) · [Interview guide](docs/presentation.md) · [Security boundaries](SECURITY.md)

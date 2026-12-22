@@ -65,6 +65,7 @@ def handler(root):
                 "/": ("index.html", "text/html"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/style.css": ("style.css", "text/css"),
+                "/evaluation.json": ("evaluation.json", "application/json"),
             }
             if path in assets:
                 name, mime = assets[path]
@@ -81,8 +82,10 @@ def handler(root):
                 body = json.loads(self.rfile.read(size))
                 key = str(uuid.UUID(str(body["id"])))
                 if self.path == "/api/start":
+                    if type(body.get("crash")) is not bool:
+                        raise ValueError("Crash flag must be a boolean")
                     engine.start(CASES[body["scenario"]], key, Policy())
-                    if not engine.read(key)["outputs"]:
+                    if engine.read(key)["phase"] == "ready" and not engine.read(key)["outputs"]:
                         run_worker(root, key, body["crash"] is True)
                 elif self.path == "/api/resume":
                     if engine.read(key)["phase"] == "ready":

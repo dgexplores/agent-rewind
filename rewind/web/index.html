@@ -9,13 +9,14 @@
 </head>
 <body>
 <header><div class="bar">
-<strong><i aria-hidden="true">◀◀</i> Agent Rewind</strong>
-<div class="right"><span id="mode">Local sandbox</span><a href="https://github.com/dgexplores/agent-rewind">Source ↗</a></div>
+<strong><i aria-hidden="true"></i> Agent Rewind</strong>
+<div class="right"><span id="mode">Local sandbox</span><a href="https://dgexplores.github.io/agent-rewind/demo.mp4">Watch demo</a><a href="https://github.com/dgexplores/agent-rewind">Source ↗</a></div>
 </div></header>
 <main>
-<div class="top"><div><p class="eyebrow">Workflow recovery lab</p><h1>Pick up where the agent stopped.</h1></div>
+<div class="top"><div><h1>Workflow recovery</h1></div>
 <select id="history" aria-label="Recent runs"><option value="">Recent runs</option></select></div>
 <nav aria-label="Workflow cases" id="cases"></nav>
+<select id="switcher" aria-label="Choose workflow"></select>
 <section class="grid">
 <div class="panel">
 <div class="top"><h2 id="subject"></h2><span id="state"></span></div>
@@ -37,6 +38,6 @@
 </section>
 <details><summary>Inspect checkpoints &amp; tool records</summary><pre id="raw"></pre></details>
 <p id="error" role="alert"></p>
-<footer><span id="context">Synthetic data · Local SQLite storage</span><span>Agent Rewind / Recovery lab</span></footer>
+<footer><span id="context">Synthetic data · Local SQLite storage</span><a href="https://github.com/dgexplores/agent-rewind#how-the-recovery-works">How recovery works ↗</a></footer>
 <div role="status" class="sr" id="announce"></div>
 </main></body></html>

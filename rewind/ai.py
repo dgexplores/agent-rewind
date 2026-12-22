@@ -23,7 +23,12 @@ class Ollama:
                         "model": self.name,
                         "prompt": prompt,
                         "stream": False,
-                        "format": "json",
+                        "format": {
+                            "type": "object",
+                            "properties": {"choice": {"type": "string", "enum": ["proceed", "review"]}},
+                            "required": ["choice"],
+                            "additionalProperties": False,
+                        },
                         "options": {"temperature": 0},
                     }
                 ),

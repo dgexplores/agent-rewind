@@ -17,6 +17,8 @@ def generate():
     dist = Path("dist")
     site = dist / "site"
     shutil.copytree("rewind/web", site, dirs_exist_ok=True)
+    shutil.copyfile("docs/demo.mp4", site / "demo.mp4")
+    samples = json.loads((site / "evaluation.json").read_text())
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp)
         shutil.copytree("rewind", base / "app" / "rewind", ignore=shutil.ignore_patterns("__pycache__"))
@@ -24,6 +26,8 @@ def generate():
         engine = build(base)
         traces = {}
         for name, spec in CASES.items():
+            assert samples[name]["input"] == spec["input"]
+            assert samples[name]["expected"] == Policy(30).decide(spec["input"])
             key = engine.start(spec, str(uuid.uuid4()), Policy())
             run_worker(base, key, True)
             paused = inspect(engine, key)

@@ -1,0 +1,62 @@
+{
+  "refund": {
+    "input": {
+      "subject": "Order 1482 \u00b7 Duplicate charge",
+      "effect": "$84.00 refund",
+      "risk": 42
+    },
+    "candidate": {
+      "agent": "qwen2.5:0.5b",
+      "choice": "review"
+    },
+    "expected": "review"
+  },
+  "stock": {
+    "input": {
+      "subject": "Warehouse 3 \u00b7 SKU AT-77",
+      "effect": "12 units reserved",
+      "risk": 18
+    },
+    "candidate": {
+      "agent": "qwen2.5:0.5b",
+      "choice": "review"
+    },
+    "expected": "proceed"
+  },
+  "support": {
+    "input": {
+      "subject": "Incident 305 \u00b7 Login outage",
+      "effect": "Priority ticket opened",
+      "risk": 56
+    },
+    "candidate": {
+      "agent": "qwen2.5:0.5b",
+      "choice": "review"
+    },
+    "expected": "review"
+  },
+  "notice": {
+    "input": {
+      "subject": "Route 12 \u00b7 Delayed delivery",
+      "effect": "Delay notice queued",
+      "risk": 22
+    },
+    "candidate": {
+      "agent": "qwen2.5:0.5b",
+      "choice": "review"
+    },
+    "expected": "proceed"
+  },
+  "review": {
+    "input": {
+      "subject": "Contractor \u00b7 Privileged role",
+      "effect": "Permission change",
+      "risk": 90
+    },
+    "candidate": {
+      "agent": "qwen2.5:0.5b",
+      "choice": "review"
+    },
+    "expected": "review"
+  }
+}
