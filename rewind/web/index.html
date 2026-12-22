@@ -24,6 +24,10 @@
 <label id="riskControl" hidden>Risk score <input id="risk" type="range" min="0" max="100" value="42"><output for="risk" id="score">42</output></label>
 <ol id="trace"></ol>
 <div class="buttons"><button id="primary">Crash after refund</button><button id="secondary">Run normally</button></div>
+<section id="genai" hidden>
+<button id="infer">Compare with live LLM</button>
+<p id="inference" role="status"></p>
+</section>
 <div id="comparison" hidden></div>
 </div>
 <aside>

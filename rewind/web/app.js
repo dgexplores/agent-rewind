@@ -75,6 +75,63 @@ function reset(key) {
   render();
 }
 
+let languageWorker, pendingRun, deadline;
+function stopInference() {
+  clearTimeout(deadline);
+  languageWorker?.terminate();
+  languageWorker = pendingRun = null;
+  el('infer').textContent = 'Compare with live LLM';
+}
+
+function startInference() {
+  if (pendingRun) {
+    stopInference();
+    el('inference').textContent = 'Cancelled. You can retry the comparison.';
+    return;
+  }
+  const current = run;
+  pendingRun = current.id;
+  const status = el('inference');
+  status.textContent = 'Loading SmolLM2 in this browser…';
+  el('infer').textContent = 'Cancel inference';
+  function failed() {
+    stopInference();
+    status.textContent = 'SmolLM2 unavailable. Check your connection and available memory, then retry.';
+  }
+  deadline = setTimeout(failed, 240000);
+  try {
+    languageWorker ??= new Worker('language.js');
+    languageWorker.onerror = failed;
+    languageWorker.onmessage = ({data}) => {
+      if (run?.id !== current.id) return;
+      if (data.error) return failed();
+      if ('progress' in data) {
+        status.textContent = 'Loading weights · '+data.progress+' / 182 MB';
+        return;
+      }
+      if (data.running) {
+        status.textContent = 'Generating a decision on this device…';
+        return;
+      }
+      clearTimeout(deadline);
+      pendingRun = null;
+      el('infer').textContent = 'Run LLM again';
+      const expected = current.spec.input.risk > 30 ? 'REVIEW' : 'PROCEED';
+      const answer = data.text.toUpperCase();
+      const verdict = ['REVIEW','PROCEED'].includes(answer)
+        ? (answer === expected ? 'Matches' : 'Disagrees with') + ' the stricter rule.'
+        : 'Unrecognized response. No decision accepted.';
+      status.replaceChildren(node('b','SmolLM2-135M → '+(data.text || '(empty)')),
+        node('p','Original → '+current.decision.choice+' · Risk limit 30 → '+expected),
+        node('p',verdict+' No tools called.'));
+    };
+    languageWorker.postMessage(current.spec.input);
+  } catch {
+    failed();
+  }
+}
+el('infer').onclick = startInference;
+
 function render() {
   const spec = run?.spec || structuredClone(catalog.cases[scenario]);
   if (!run && browserMode) spec.input.risk = Number(el('risk').value);
@@ -87,6 +144,13 @@ function render() {
   const paused = phase === 'ready';
   const done = phase === 'complete';
   const settled = done || phase === 'review';
+  el('genai').hidden = !browserMode || !settled;
+  if (el('genai').dataset.run !== (run?.id || '')) {
+    if (pendingRun) stopInference();
+    el('genai').dataset.run = run?.id || '';
+    el('infer').textContent = 'Compare with live LLM';
+    el('inference').textContent = 'SmolLM2 · First use loads 182 MB of weights. Runs on your device.';
+  }
   for (const button of el('cases').children) {
     button.setAttribute('aria-pressed', button.dataset.key === scenario);
   }

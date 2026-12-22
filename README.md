@@ -26,8 +26,9 @@ Open [localhost on port 8765](http://127.0.0.1:8765/). If you downloaded the sin
 
 1. Choose **Customer refund** and **Run & crash worker**. The first tool recorded an $84 refund. The agent saved zero checkpoints.
 2. Read the receipt ID, then choose **Resume workflow**. The ID stays the same. The provider saw two attempts and recorded one refund. Closing the support case creates a separate receipt.
-3. In the browser, choose **Compare decisions**. Two classifiers evaluate the saved risk score on demand. At risk 42, logistic regression favors review while the three nearest neighbors favor proceeding.
-4. Choose **New run**, move the score to 18 and run normally. Compare again. Try a score above 60 to test the review gate. Reload after a crash and select the run under **Recent runs** to verify persistence.
+3. Choose **Compare with live LLM** to run [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) in the browser. The first run loads approximately 182 MB of weights from Hugging Face plus Transformers.js and WebAssembly from jsDelivr. No account or API key is required. The worker generates a decision on the saved input and compares it with the original decision and the stricter rule. Small models can give incorrect or repetitive answers. Only the policy controls execution.
+4. In the browser, choose **Compare decisions**. Two classifiers evaluate the saved risk score on demand. At risk 42, logistic regression favors review while the three nearest neighbors favor proceeding.
+5. Choose **New run**, move the score to 18 and run normally. Compare again. Try a score above 60 to test the review gate. Reload after a crash and select the run under **Recent runs** to verify persistence.
 
 The public lab fits a logistic model and computes a nearest-neighbor vote on 15 synthetic examples. Scores are illustrative. The Python app and video show the separate Qwen comparison described below.
 

@@ -607,3 +607,7 @@ aside {
 }
 #risk {flex: 1; min-width: 0; accent-color: var(--forest); height: 28px;}
 #score {font-variant-numeric: tabular-nums; min-width: 2rem;}
+
+#genai { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+#infer { background: #e2f2e8; color: #124b39; }
+#inference { margin-top: .55rem; font-size: .92rem; overflow-wrap:anywhere; }
