@@ -1,5 +1,33 @@
 # Agent Rewind
 
+## Review an order import before it writes
+
+[Open the order desk](https://dgexplores.github.io/agent-rewind/orders.html). Select the morning CSV and choose **Import & simulate crash**. Reject the proposal first. The register stays unchanged. Repeat and approve, then refresh and resume. Three orders add ₹2,638 once. The original video predates the approval dialog.
+
+The browser uses a LangGraph pause before the review node. Its approval is session-only. Refreshing before approval cancels the request. After the write, IndexedDB handles recovery. This is a rehearsal on one device.
+
+### Connect a local MCP client
+
+From this repository root in a dedicated Python 3.12 environment, install the optional connector and run its end-to-end check.
+
+```sh
+python -m pip install -r integrations/requirements.txt
+python -m integrations.check
+```
+
+Configure a stdio MCP client to launch `python -m integrations.approval serve` here. Use the same absolute REWIND_QUEUE directory for the server and reviewer. Ask the client to call `propose_import` with the contents of examples/orders.csv as csv_text. Only that tool is exposed. Copy the returned UUID into the operator terminal.
+
+```sh
+python -m integrations.approval show UUID
+python -m integrations.approval approve UUID
+# Alternatively, reject the pending proposal
+python -m integrations.approval reject UUID
+```
+
+Review the saved rows before approving. SQLite persists the LangGraph interrupt and the original CSV. Approval resumes the existing order ledger and report writer. Use one trusted operator at a time. Keep the queue private, and restrict agent shell access separately. The public page has no connection to your local MCP process.
+
+To rebuild the browser gate, run `npm ci` in integrations, then `npx esbuild gate.mjs --bundle --minify --format=iife --global-name=RewindGate --outfile=../rewind/web/gate.js`.
+
 **A shop imports orders twice a day. What happens if the import crashes, or the evening file includes orders from the morning?**
 
 Agent Rewind saves each order once and lets the operations team finish an interrupted import. A downloadable report shows which orders were added and which were already on file.

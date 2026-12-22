@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Order reconciliation · Agent Rewind</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="gate.js"></script>
 <script defer src="orders.js"></script>
 </head>
 <body>
@@ -19,6 +20,8 @@ WEB-1801,84000</pre>
 <p><a href="orders.csv" download>Morning sample CSV</a> · <a href="overlap.csv" download>Evening CSV · one repeat</a></p>
 <label for="file">Your CSV stays on this device</label>
 <input id="file" type="file" accept=".csv,text/csv">
+<p>LangGraph pauses each new import for your approval. A rejected batch never reaches the register. The local MCP connector supports a separate reviewer.</p>
+<dialog id="review"><form method="dialog"><h2>Approve this import?</h2><p id="proposal"></p><button value="reject">Reject</button> <button value="approve">Approve import</button></form></dialog>
 <div class="buttons">
 <button id="primary" disabled>Import &amp; simulate crash</button>
 <button id="normal" disabled>Import normally</button>

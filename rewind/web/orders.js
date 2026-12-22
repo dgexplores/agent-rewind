@@ -65,6 +65,21 @@ async function act(action,crash=false) {
   busy = true;
   controls();
   try {
+    if (action === 'import') {
+      const file = byId('file').files[0];
+      const accepted = await RewindGate.requestApproval(file.name, name => new Promise(resolve => {
+        const dialog = byId('review');
+        dialog.returnValue = 'reject';
+        byId('proposal').textContent = name + ' · ' + file.size + ' bytes · ' +
+          (crash ? 'Simulate a crash after saving.' : 'Save and build the report.');
+        dialog.onclose = () => resolve(dialog.returnValue === 'approve');
+        dialog.showModal();
+      }));
+      if (!accepted) {
+        byId('message').textContent = 'Rejected. No orders were written.';
+        return;
+      }
+    }
     const reply = await worker({action,crash,key:batch?.key,file:byId('file').files[0]});
     batch = reply.interrupted ? (await worker({action:'read'})).result : reply.result;
     if (action !== 'read') byId('file').value = '';
