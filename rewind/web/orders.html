@@ -6,21 +6,21 @@
 <script defer src="orders.js"></script>
 </head>
 <body>
-<header><div class="bar"><strong><i></i> Agent Rewind</strong><a href="./">← Recovery lab</a></div></header>
+<header><div class="bar"><strong><i></i> Agent Rewind</strong><a href="./">Recovery lab</a></div></header>
 <main class="orders">
-<h1>Reconcile order exports</h1>
-<p>Import a CSV, interrupt the worker after the orders commit, then recover the report.</p>
+<h1>Import orders without duplicates</h1>
+<p>A store exports orders twice a day. Can you recover a stopped import and avoid counting an order twice? <a href="orders.mp4">Watch the workflow ↗</a></p>
 <section class="grid">
 <div class="panel">
-<h2>Order CSV</h2>
-<p>Two columns · UTF-8 · Up to 10,000 orders</p>
+<h2>Choose an order file</h2>
+<p>Use a sample below or select a UTF-8 CSV with up to 10,000 orders. Amounts are in paise.</p>
 <pre>order_id,amount_paise
 WEB-1801,84000</pre>
-<p><a href="orders.csv" download>Download sample CSV</a> · <a href="overlap.csv" download>Overlapping batch</a></p>
-<label for="file">Choose a file from your device</label>
+<p><a href="orders.csv" download>Morning sample CSV</a> · <a href="overlap.csv" download>Evening CSV · one repeat</a></p>
+<label for="file">Your CSV stays on this device</label>
 <input id="file" type="file" accept=".csv,text/csv">
 <div class="buttons">
-<button id="primary" disabled>Import &amp; crash</button>
+<button id="primary" disabled>Import &amp; simulate crash</button>
 <button id="normal" disabled>Import normally</button>
 </div>
 <p id="message" role="status"></p>
@@ -32,7 +32,7 @@ WEB-1801,84000</pre>
 <dl id="summary"></dl><small id="batch"></small>
 </div><p class="note" id="hint">Try the sample first. After recovery, upload the same file again or try the overlapping batch.</p></aside>
 </section>
-<details><summary>Order results</summary><pre id="rows"></pre></details>
+<details><summary>View order rows and import status</summary><pre id="rows"></pre></details>
 <footer><span>Files stay in this browser. One shared order register per browser profile. Use test data.</span>
 <button id="clear">Clear order data</button></footer>
 </main></body></html>

@@ -25,9 +25,10 @@ def generate():
     index.write_text(
         index.read_text().replace(
             '<nav aria-label="Workflow cases"',
-            '<a class="csv-link" href="orders.html">Import order CSV →</a><nav aria-label="Workflow cases"',
+            '<a class="csv-link" href="orders.html">Try the shop workflow · Import orders →</a><nav aria-label="Workflow cases"',
         )
     )
+    shutil.copyfile("docs/orders.mp4", site / "orders.mp4")
     samples = json.loads((site / "evaluation.json").read_text())
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp)

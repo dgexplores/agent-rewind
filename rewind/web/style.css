@@ -622,3 +622,13 @@ aside {
 .orders .stamp {font-size:.65rem}
 .orders .paper .top {flex-wrap:wrap}
 .orders #clear {flex-shrink:0}
+
+.orders #download:not([hidden]) {display:inline-block; padding:.7rem 1rem; background:#e4f4e8; border-radius:12px}
+.orders #message {font-weight:530; color:#184f41}
+.orders #message:empty {display:none}
+.orders #file {font-size:.95rem}
+.orders .note {margin-top:2rem}
+.orders .grid {align-items:start}
+.orders .panel {padding:1.45rem}
+.orders pre {margin:.7rem 0}
+.orders .panel p {margin:.75rem 0}

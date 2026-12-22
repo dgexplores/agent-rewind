@@ -1,20 +1,30 @@
 # Agent Rewind
 
-A refund succeeds. The agent crashes before it saves the receipt. **Is it safe to retry?**
+**A shop imports orders twice a day. What happens if the import crashes, or the evening file includes orders from the morning?**
 
-Agent Rewind lets you reproduce that failure, restart the workflow and inspect the tool’s own records. Then you can compare a different policy or language model on the same input without issuing another refund.
+Agent Rewind saves each order once and lets the operations team finish an interrupted import. A downloadable report shows which orders were added and which were already on file.
 
-[**Run the live browser lab**](https://dgexplores.github.io/agent-rewind/) · [Watch the 52-second demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
+[**Try the order import**](https://dgexplores.github.io/agent-rewind/orders.html) · [**Watch the order workflow**](https://dgexplores.github.io/agent-rewind/orders.mp4) · [Get the sample CSV](https://dgexplores.github.io/agent-rewind/orders.csv)
 
-[![Interrupted refund with one provider receipt and zero saved checkpoints](docs/recovery.png)](https://dgexplores.github.io/agent-rewind/)
+[![An interrupted order import with three saved orders and a recovery button](docs/orders.png)](https://dgexplores.github.io/agent-rewind/orders.mp4)
 
-The browser lab executes each run in a new Web Worker. It stores checkpoints and tool receipts in separate IndexedDB stores on your device. Use a current browser with site storage enabled. The Python app runs a real child process and stops it immediately after a synthetic tool commits. All customers, payments, stock movements and notifications are fixtures.
+## A day at the order desk
 
-## [Try CSV recovery in your browser](https://dgexplores.github.io/agent-rewind/orders.html)
+| What happens | What the operator does | What to check |
+| --- | --- | --- |
+| Morning export | Select the sample CSV and choose **Import & simulate crash**. | Three orders worth ₹2,638 are saved. The report is still pending. |
+| The tab closes | Reload in the same browser and choose **Resume & build report**. | The batch ID stays the same. The register still has three orders. |
+| Evening export | Select the overlapping batch and choose **Import normally**. | One repeat is skipped. One ₹250 sale brings the register to four orders. |
+| End of shift | Download the reconciliation CSV. | WEB-1802 is marked `already_present` and WEB-1804 is marked `inserted`. |
+| A price changes | Try a known order ID with a different amount. | The whole incoming batch rolls back. Check the flagged ID against the source before retrying. |
 
-Download the sample, select it and choose **Import & crash**. Reload the tab and resume without selecting the file again. Download the reconciliation CSV. Reimporting the original returns its original report with zero new orders. The overlapping sample adds one order and skips one. A conflicting amount rejects the incoming batch.
+Use **Clear order data** for a fresh demonstration. The browser uses a single local register. Clearing site data removes its history. The demo accepts test files up to 2 MB and 10,000 orders. Files stay on the device.
 
-The browser worker reads up to 2 MB locally. Orders and receipts persist in IndexedDB on this browser profile until cleared or evicted. Use test data on the public site. The Python CLI below is the separate local SQLite option.
+## Where AI fits
+
+An agent can call the same recovery engine from Python. The engine saves the plan, tracks each tool result and resumes after an interruption. Order IDs and database transactions enforce duplicate checks. Model decisions are evaluated separately, so an experiment cannot change the order register.
+
+[Open the AI recovery lab](https://dgexplores.github.io/agent-rewind/) · [Watch the refund demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
 
 ## Use it for daily order imports
 
@@ -38,7 +48,7 @@ python3 -m rewind
 
 Open [localhost on port 8765](http://127.0.0.1:8765/). If you downloaded the single-file release, run `python3 agent-rewind.pyz` instead. Use `--port 8766` for a busy port or `--data ./fresh-demo` for a separate sandbox.
 
-### One-minute demo
+### One-minute AI recovery demo
 
 1. Choose **Customer refund** and **Run & crash worker**. The first tool recorded an $84 refund. The agent saved zero checkpoints.
 2. Read the receipt ID, then choose **Resume workflow**. The ID stays the same. The provider saw two attempts and recorded one refund. Closing the support case creates a separate receipt.

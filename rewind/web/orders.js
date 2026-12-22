@@ -19,7 +19,7 @@ function worker(data) {
 function controls() {
   const pending = batch?.pending;
   byId('file').disabled = busy || !!pending;
-  byId('primary').textContent = pending ? 'Resume & build report' : 'Import & crash';
+  byId('primary').textContent = pending ? 'Resume & build report' : 'Import & simulate crash';
   byId('primary').disabled = busy || (!pending && !byId('file').files.length);
   byId('normal').hidden = !!pending;
   byId('normal').disabled = busy || !byId('file').files.length;
@@ -43,11 +43,12 @@ function render() {
   }
   byId('batch').textContent = batch ? 'Batch ' + batch.key.slice(0,12) : '';
   byId('message').textContent = !batch ? '' : batch.pending ?
-    'Worker stopped after commit. Reload or resume now. No file upload needed.' :
+    'Orders saved. The worker stopped before creating the report. Refresh the page, then resume without selecting a file.' :
     batch.repeated ? 'Already imported. No new orders. Download the original report below.' :
     'Import complete. Your reconciliation report is ready.';
-  byId('hint').textContent = batch?.pending ? 'Remember the batch ID and register size. Recovery should preserve both.' :
-    'Try importing the same file again. A matching ID with a different amount rolls back the whole batch.';
+  byId('hint').textContent = batch?.entries.some(row => row[2] === 'already_present') ? 'Open the report to see which IDs were already in the register.' : batch?.pending ? 'Remember the batch ID and register size. Recovery should preserve both.' :
+    batch ? 'Next, try the overlapping batch. Only new orders should be added.' :
+    'Start with the sample CSV. Choose “Import & simulate crash” to stop after saving the orders. Use “Import normally” for an uninterrupted import.';
   const csv = ['order_id,amount_paise,result',...entries.map(row => row.join(','))].join('\r\n')+'\r\n';
   byId('rows').textContent = batch ? csv : 'No orders yet.';
   if (url) URL.revokeObjectURL(url);
@@ -76,7 +77,13 @@ async function act(action,crash=false) {
     controls();
   }
 }
-byId('file').onchange = controls;
+byId('file').onchange = () => {
+  controls();
+  if (byId('file').files.length) {
+    byId('download').hidden = true;
+    byId('message').textContent = 'File selected. Choose an import option above.';
+  } else render();
+};
 byId('primary').onclick = () => act(batch?.pending ? 'finish' : 'import',true);
 byId('normal').onclick = () => act('import');
 byId('clear').onclick = () => {
