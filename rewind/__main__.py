@@ -2,6 +2,7 @@ import argparse
 import json
 import multiprocessing
 import os
+import sys
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -108,6 +109,11 @@ def handler(root):
 
 
 def main():
+    if sys.argv[1:2] == ["orders"]:
+        from rewind.orders import main as order_main
+
+        del sys.argv[1]
+        return order_main()
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, default=Path(".state"))
     parser.add_argument("--port", type=int, default=8765)

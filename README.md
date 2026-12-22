@@ -10,6 +10,16 @@ Agent Rewind lets you reproduce that failure, restart the workflow and inspect t
 
 The browser lab executes each run in a new Web Worker. It stores checkpoints and tool receipts in separate IndexedDB stores on your device. Use a current browser with site storage enabled. The Python app runs a real child process and stops it immediately after a synthetic tool commits. All customers, payments, stock movements and notifications are fixtures.
 
+## Use it for daily order imports
+
+A shop exports orders more than once a day. Two exports can overlap, or a laptop can stop between a database commit and report generation. The **orders command** writes real SQLite rows and a per-order reconciliation CSV on your own machine. It runs offline. Store files outside the repository in a dedicated, private directory.
+
+```bash
+python3 -m rewind orders examples/orders.csv --store .order-store
+```
+
+Run the same command again. The original batch receipt returns with the same totals and the ledger still contains three orders. With the downloadable app, use `python3 agent-rewind.pyz orders your-orders.csv --store .order-store`. [Sample CSV](examples/orders.csv) · [Integration and recovery guide](docs/orders.md)
+
 ## Try it locally
 
 Use Python 3.11–3.14. The dashboard runs with the standard library and works offline.
