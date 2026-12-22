@@ -24,6 +24,11 @@ def exercise(page, url, width):
         else:
             expect(page.locator("#state")).to_have_text("Interrupted")
             receipt = page.locator("#code").inner_text()
+            if scenario == "refund" and page.locator("#mode").inner_text() == "Live browser lab":
+                key = json.loads(page.locator("#raw").text_content())["id"]
+                page.reload(wait_until="networkidle")
+                page.select_option("#history", key)
+                expect(page.locator("#code")).to_have_text(receipt)
             page.locator("#primary").click()
             expect(page.locator("#state")).to_have_text("Complete")
             expect(page.locator("#code")).to_have_text(receipt)

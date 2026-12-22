@@ -17,6 +17,8 @@ def generate():
     dist = Path("dist")
     site = dist / "site"
     shutil.copytree("rewind/web", site, dirs_exist_ok=True)
+    (site / "cases.json").write_text(json.dumps({"cases": CASES}))
+    (site / "traces.json").unlink(missing_ok=True)
     shutil.copyfile("docs/demo.mp4", site / "demo.mp4")
     samples = json.loads((site / "evaluation.json").read_text())
     with tempfile.TemporaryDirectory() as temp:
@@ -47,7 +49,7 @@ def generate():
                 "normal": inspect(engine, other),
                 "comparison": engine.compare(key, Policy(30)),
             }
-        (site / "traces.json").write_text(json.dumps({"cases": CASES, "traces": traces}))
+        (dist / "traces.json").write_text(json.dumps({"cases": CASES, "traces": traces}))
 
 
 if __name__ == "__main__":

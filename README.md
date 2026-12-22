@@ -4,11 +4,11 @@ A refund succeeds. The agent crashes before it saves the receipt. **Is it safe t
 
 Agent Rewind lets you reproduce that failure, restart the workflow and inspect the tool’s own records. Then you can compare a different policy or language model on the same input without issuing another refund.
 
-[**Try the interactive walkthrough**](https://dgexplores.github.io/agent-rewind/) · [Watch the 52-second demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
+[**Run the live browser lab**](https://dgexplores.github.io/agent-rewind/) · [Watch the 52-second demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
 
 [![Interrupted refund with one provider receipt and zero saved checkpoints](docs/recovery.png)](https://dgexplores.github.io/agent-rewind/)
 
-The browser walkthrough replays traces captured by CI. The Python app runs a real child process and stops it immediately after a synthetic tool commits. All customers, payments, stock movements and notifications are fixtures.
+The browser lab executes each run in a new Web Worker. It stores checkpoints and tool receipts in separate IndexedDB stores on your device. Use a current browser with site storage enabled. The Python app runs a real child process and stops it immediately after a synthetic tool commits. All customers, payments, stock movements and notifications are fixtures.
 
 ## Try it locally
 
@@ -24,10 +24,12 @@ Open [localhost on port 8765](http://127.0.0.1:8765/). If you downloaded the sin
 
 ### One-minute demo
 
-1. Choose **Customer refund** and **Run & crash worker**. In the hosted walkthrough, choose **Show worker crash**. The first tool recorded an $84 refund. The agent saved zero checkpoints.
+1. Choose **Customer refund** and **Run & crash worker**. The first tool recorded an $84 refund. The agent saved zero checkpoints.
 2. Read the receipt ID, then choose **Resume workflow**. The ID stays the same. The provider saw two attempts and recorded one refund. Closing the support case creates a separate receipt.
-3. Choose **Compare decisions**. The original risk limit was 60. A limit of 30 sends this case, scored 42, to review. The comparison cannot dispatch an action through the engine.
-4. Switch to **Inventory hold**. Complete the flow and compare again. This time the recorded model disagrees with the stricter rule. Expand **Inspect checkpoints & tool records** to see exactly what changed.
+3. In the browser, choose **Compare decisions**. Two classifiers evaluate the saved risk score on demand. At risk 42, logistic regression favors review while the three nearest neighbors favor proceeding.
+4. Choose **New run**, move the score to 18 and run normally. Compare again. Try a score above 60 to test the review gate. Reload after a crash and select the run under **Recent runs** to verify persistence.
+
+The public lab fits a logistic model and computes a nearest-neighbor vote on 15 synthetic examples. Scores are illustrative. The Python app and video show the separate Qwen comparison described below.
 
 For a restart demonstration, quit the Python server after the crash and start it again in the same directory. Choose the interrupted case under **Recent runs**.
 

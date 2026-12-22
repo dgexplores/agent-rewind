@@ -1,5 +1,31 @@
 const el = id => document.getElementById(id);
-const recorded = location.hostname.endsWith('.github.io') || location.search === '?recorded';
+const browserMode = location.hostname.endsWith('.github.io') || location.search === '?browser';
+
+function workerCall(message) {
+  return new Promise((resolve,reject) => {
+    const worker = new Worker('worker.js');
+    worker.onerror = () => {
+      worker.terminate();
+      reject(Error('Worker unavailable. Reload the page and allow site storage.'));
+    };
+    worker.onmessage = ({data}) => {
+      worker.terminate();
+      if (data.error) reject(Error(data.error));
+      else resolve(data);
+    };
+    worker.postMessage(message);
+  });
+}
+
+async function dispatch(action, body = {}) {
+  const message = {action,...body};
+  return navigator.locks.request('rewind:'+body.id, async () => {
+    const reply = await workerCall(message);
+    if (reply.interrupted) return (await workerCall({action:'read',id:body.id})).result;
+    return reply.result;
+  });
+}
+
 let catalog, evaluation, scenario = 'refund',
   run, comparison, busy = false;
 let requestId = crypto.randomUUID();
@@ -38,6 +64,10 @@ function field(label, value) {
 
 function reset(key) {
   scenario = key;
+  if (browserMode) {
+    el('risk').value = catalog.cases[key].input.risk;
+    el('score').textContent = el('risk').value;
+  }
   requestId = crypto.randomUUID();
   run = comparison = null;
   el('history').value = '';
@@ -46,8 +76,10 @@ function reset(key) {
 }
 
 function render() {
-  const spec = run?.spec || catalog.cases[scenario];
+  const spec = run?.spec || structuredClone(catalog.cases[scenario]);
+  if (!run && browserMode) spec.input.risk = Number(el('risk').value);
   el('switcher').value = scenario;
+  el('riskControl').hidden = !browserMode || Boolean(run);
   const first = run?.effects[0];
   const count = run?.outputs.length || 0;
   const phase = run?.phase || 'idle';
@@ -71,7 +103,7 @@ function render() {
       'The tool committed its action. The worker stopped before saving the receipt. Resume to reconcile the two records.' :
       'The plan is saved. Resume to run the first outstanding step.') :
     done ?
-    'Every step is checkpointed. Compare a stricter decision on the saved input without calling any tools.' :
+    'Every step is checkpointed. Compare alternative decisions on the saved input without calling any tools.' :
     review ?
     'This request exceeds the policy limit. The planner routes it to a human before any tool runs.' :
     'What if the worker stops just after “' + spec.steps[0].tool +
@@ -108,11 +140,22 @@ function render() {
     review ? 'Review is a terminal decision in this demo. No privileges are granted.' :
     'Watch the receipt ID. It should stay the same after recovery, even when the attempt count goes up.';
   el('primary').textContent = paused ? 'Resume workflow' : settled ? 'Compare decisions' : review ?
-    'Evaluate request' : recorded ? 'Show worker crash' : 'Run & crash worker';
+    'Evaluate request' : 'Run & crash worker';
   el('secondary').textContent = run ? 'New run' : 'Run normally';
   el('secondary').hidden = !run && review;
   el('comparison').hidden = !comparison;
-  if (comparison) {
+  if (comparison && browserMode) {
+    const {logistic, knn, probability, votes, risk} = comparison;
+    const different = logistic !== knn;
+    el('comparison').className = different ? 'mismatch' : '';
+    el('comparison').replaceChildren(
+      node('b',different ? 'The models disagree' : 'Both models choose ' + logistic),
+      node('p','Risk '+risk+' · Original policy → '+run.decision.choice),
+      node('p','Logistic regression → '+logistic+' · '+(probability*100).toFixed(1)+'% review score'),
+      node('p','3 nearest neighbors → '+knn+' · '+votes+' of 3 voted for review'),
+      node('small','Live in this browser · 15 synthetic examples · No action calls')
+    );
+  } else if (comparison) {
     const {
       original,
       candidate
@@ -130,7 +173,7 @@ function render() {
     );
     el('comparison').className = matches ? '' : 'mismatch';
   }
-  el('raw').textContent = JSON.stringify(run || spec, null, 2);
+  el('raw').textContent = JSON.stringify(comparison ? {...run, comparison} : run || spec, null, 2);
   el('announce').textContent = comparison ? el('comparison').innerText : el('state').textContent + ' · ' +
     el('insight').textContent;
   if (run && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -155,7 +198,7 @@ async function perform(action) {
   const previousLabel = el('primary').textContent;
   el('primary').textContent = 'Working…';
   el('primary').setAttribute('aria-busy', 'true');
-  document.querySelectorAll('button,select').forEach(b => b.disabled = true);
+  document.querySelectorAll('button,select,input').forEach(b => b.disabled = true);
   try {
     await action();
     render();
@@ -165,17 +208,14 @@ async function perform(action) {
   } finally {
     busy = false;
     el('primary').removeAttribute('aria-busy');
-    document.querySelectorAll('button,select').forEach(b => b.disabled = false);
+    document.querySelectorAll('button,select,input').forEach(b => b.disabled = false);
     if (focus && document.activeElement === document.body) focus.focus({
       preventScroll: true
     });
   }
 }
 async function historyList() {
-  if (recorded) return;
-  const {
-    history
-  } = await json('/api');
+  const history = browserMode ? await dispatch('history') : (await json('/api')).history;
   el('history').replaceChildren(new Option('Recent runs', ''));
   for (const item of history) {
     el('history').add(new Option(item.name + ' · ' + item.id.slice(0, 6), item.id));
@@ -183,7 +223,9 @@ async function historyList() {
   el('history').value = run?.id || '';
 }
 async function start(crash) {
-  run = recorded ? catalog.traces[scenario][crash ? 'paused' : 'normal'] :
+  const spec = structuredClone(catalog.cases[scenario]);
+  if (browserMode) spec.input.risk = Number(el('risk').value);
+  run = browserMode ? await dispatch('start',{id:requestId,spec,crash}) :
     await json('/api/start', {
       id: requestId,
       scenario,
@@ -194,12 +236,12 @@ async function start(crash) {
 el('primary').onclick = () => perform(async () => {
   if (!run) return start(true);
   if (run.phase === 'ready') {
-    run = recorded ? catalog.traces[scenario].recovered : await json('/api/resume', {
+    run = browserMode ? await dispatch('resume',{id:run.id}) : await json('/api/resume', {
       id: run.id
     });
     return historyList();
   }
-  comparison = recorded ? catalog.traces[scenario].comparison :
+  comparison = browserMode ? await dispatch('compare',{id:run.id}) :
     await json('/api/compare', {
       id: run.id,
       model: Boolean(catalog.model)
@@ -208,19 +250,22 @@ el('primary').onclick = () => perform(async () => {
 el('secondary').onclick = () => perform(() => run ? reset(scenario) : start(false));
 el('history').onchange = () => perform(async () => {
   if (!el('history').value) return reset(scenario);
-  run = await json('/api/run/' + el('history').value);
+  run = browserMode ? await dispatch('read',{id:el('history').value}) : await json('/api/run/' + el('history').value);
   comparison = null;
   scenario = Object.keys(catalog.cases).find(key => catalog.cases[key].name === run.spec.name);
 });
 el('switcher').onchange = event => reset(event.target.value);
 async function init() {
-  [catalog, evaluation] = await Promise.all([json(recorded ? 'traces.json' : '/api'), json(
-    'evaluation.json')]);
-  if (recorded) {
-    el('mode').textContent = 'Recorded demo';
-    el('context').textContent =
-    'Recorded worker runs · Synthetic data · Run locally for live execution';
-    el('history').hidden = true;
+  if (browserMode) {
+    catalog = await json('cases.json');
+    el('mode').textContent = 'Live browser lab';
+    el('context').textContent = 'Synthetic actions · Runs saved in this browser';
+    el('risk').oninput = () => {
+      el('score').textContent = el('risk').value;
+      render();
+    };
+  } else {
+    [catalog, evaluation] = await Promise.all([json('/api'),json('evaluation.json')]);
   }
   for (const [key, spec] of Object.entries(catalog.cases)) {
     const button = node('button', spec.name);
