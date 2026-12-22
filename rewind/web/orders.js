@@ -66,7 +66,7 @@ async function act(action,crash=false) {
   try {
     const reply = await worker({action,crash,key:batch?.key,file:byId('file').files[0]});
     batch = reply.interrupted ? (await worker({action:'read'})).result : reply.result;
-    byId('file').value = '';
+    if (action !== 'read') byId('file').value = '';
     render();
   } catch (error) {
     byId('message').textContent = error.message;
