@@ -1,41 +1,33 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Order reconciliation · Agent Rewind</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="gate.js"></script>
-<script defer src="orders.js"></script>
-</head>
-<body>
-<header><div class="bar"><strong><i></i> Agent Rewind</strong><a href="./">Recovery lab</a></div></header>
-<main class="orders">
-<h1>Import orders without duplicates</h1>
-<p>A store exports orders twice a day. Can you recover a stopped import and avoid counting an order twice? <a href="orders.mp4">Watch the workflow ↗</a></p>
-<section class="grid">
-<div class="panel">
-<h2>Choose an order file</h2>
-<p>Use a sample below or select a UTF-8 CSV with up to 10,000 orders. Amounts are in paise.</p>
-<pre>order_id,amount_paise
-WEB-1801,84000</pre>
-<p><a href="orders.csv" download>Morning sample CSV</a> · <a href="overlap.csv" download>Evening CSV · one repeat</a></p>
-<label for="file">Your CSV stays on this device</label>
-<input id="file" type="file" accept=".csv,text/csv">
-<p>LangGraph pauses each new import for your approval. A rejected batch never reaches the register. The local MCP connector supports a separate reviewer.</p>
-<dialog id="review"><form method="dialog"><h2>Approve this import?</h2><p id="proposal"></p><button value="reject">Reject</button> <button value="approve">Approve import</button></form></dialog>
-<div class="buttons">
-<button id="primary" disabled>Import &amp; simulate crash</button>
-<button id="normal" disabled>Import normally</button>
-</div>
+<link rel="stylesheet" href="desk.css">
+<script defer src="gate.js"></script><script defer src="orders.js"></script>
+</head><body>
+<header><nav><b><svg width="27" height="23" viewBox="0 0 27 23" aria-hidden="true"><path fill="#ff774b" d="M13 1 1 11.5 13 22zm13 0L14 11.5 26 22z"/></svg>Agent Rewind</b><div><a href="./">Workflow lab</a><a href="https://github.com/dgexplores/agent-rewind">GitHub ↗</a></div></nav></header>
+<main>
+<div class="line"><div><small>STORE OPERATIONS / DAILY CLOSE</small><h1>Order reconciliation</h1></div>
+<label>Workspace<select id="store"><option value="training">Maple Store · training</option><option value="local">My order files · local</option></select></label></div>
+<p id="intro">Match the store’s order files to the sales register. Count each order once, even if an import stops halfway.</p>
+<section id="action"><div><small id="phase">OPENING REGISTER</small><h2 id="task">Checking saved orders…</h2><p id="hint"></p></div>
+<button id="primary" disabled>Loading…</button></section>
 <p id="message" role="status"></p>
-<a id="download" hidden>Download reconciliation CSV ↓</a>
-</div>
-<aside><div class="paper">
-<div class="top"><h3>Batch receipt</h3><span class="stamp" id="phase">Ready</span></div>
-<h2 id="total">₹0.00</h2>
-<dl id="summary"></dl><small id="batch"></small>
-</div><p class="note" id="hint">Try the sample first. After recovery, upload the same file again or try the overlapping batch.</p></aside>
-</section>
-<details><summary>View order rows and import status</summary><pre id="rows"></pre></details>
-<footer><span>Files stay in this browser. One shared order register per browser profile. Use test data.</span>
-<button id="clear">Clear order data</button></footer>
-</main></body></html>
+<div class="metrics"><div>Sales recorded<strong id="total">—</strong></div><div>Unique orders<strong id="count">—</strong></div><div>Repeats skipped<strong id="skipped">—</strong></div><div>Reports ready<strong id="ready">—</strong></div></div>
+<div class="grid"><article><div class="line"><h2>Sales register</h2><a id="register" hidden>Export all orders ↓</a></div>
+<p id="summary"></p>
+<div class="scroll"><table><thead><tr><th>Order</th><th>First seen in</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
+</article><article><h2>Import history</h2><p>Download a report to see which rows counted.</p><div id="history"></div>
+<div id="custom" hidden><label for="file">Choose a CSV</label><input id="file" type="file" accept=".csv,text/csv">
+<p>Use <code>order_id,amount_paise</code>. Enter ₹250 as 25000. Up to 10,000 rows and 2 MB per file.</p>
+<a href="orders.csv" download>Download template ↓</a>
+<label class="check"><input type="checkbox" id="interrupt"> Test recovery by stopping after save</label></div>
+</article></div>
+<details><summary>How does recovery work?</summary><p>The register saves orders before building the report. On restart, Agent Rewind finishes the missing report. A matching order ID and amount is skipped. A changed amount stops the entire new file for review.</p><p>Maple Store uses fictional orders and starts with an interrupted import. Your own files use a separate register on this device. Clearing browser data removes both. Export records for safekeeping.</p></details>
+<footer class="line"><span>Saved in this browser only · No uploads</span><button id="clear" class="ghost">Restart training</button></footer>
+</main>
+<dialog id="review"><form method="dialog"><small>IMPORT REVIEW</small><h2 id="proposal"></h2>
+<p id="impact"></p><div class="scroll"><table><thead><tr><th>Order</th><th>Decision</th><th>Amount</th></tr></thead><tbody id="preview"></tbody></table></div><p id="warning"></p>
+<div class="line"><button value="reject" class="ghost">Cancel</button><button value="approve" id="approve">Approve import</button></div></form></dialog>
+</body></html>

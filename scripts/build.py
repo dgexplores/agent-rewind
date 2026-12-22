@@ -28,6 +28,10 @@ def generate():
             '<a class="csv-link" href="orders.html">Try the shop workflow · Import orders →</a><nav aria-label="Workflow cases"',
         )
     )
+    index.replace(site / "lab.html")
+    desk = site / "orders.html"
+    desk.write_text(desk.read_text().replace('href="./"', 'href="lab.html"'))
+    shutil.copyfile(desk, index)
     shutil.copyfile("docs/orders.mp4", site / "orders.mp4")
     samples = json.loads((site / "evaluation.json").read_text())
     with tempfile.TemporaryDirectory() as temp:

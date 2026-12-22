@@ -18,9 +18,9 @@ function parse(text) {
   }).sort(([a],[b]) => a < b ? -1 : 1);
 }
 
-function openStore() {
+function openStore(training) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('rewind-orders-v1', 1);
+    const request = indexedDB.open(training?'rewind-maple-v1':'rewind-orders-v1', 1);
     request.onupgradeneeded = () => {
       for (const name of ['orders','batches','state']) request.result.createObjectStore(name);
     };
@@ -29,9 +29,9 @@ function openStore() {
   });
 }
 
-function transaction(db, action, key, rows) {
+function transaction(db, action, key, rows, filename, expected) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['orders','batches','state'], action === 'read' ? 'readonly' : 'readwrite');
+    const tx = db.transaction(['orders','batches','state'], ['read','preview'].includes(action) ? 'readonly' : 'readwrite');
     const orders = tx.objectStore('orders');
     const batches = tx.objectStore('batches');
     const state = tx.objectStore('state');
@@ -52,16 +52,34 @@ function transaction(db, action, key, rows) {
     current.onsuccess = () => {
       const latest = current.result;
       if (action === 'read') {
-        result = latest;
+        const all=batches.getAll();
+        all.onsuccess=()=> {
+          result={latest,history:all.result.map(b=>({...b,pending:!!latest?.pending && latest.key===b.key})).sort((a,b)=>(b.created||0)-(a.created||0))};
+        };
         return;
       }
       if (action === 'finish') {
         if (!latest || latest.key !== key) return abort('Batch changed. Reload this page.');
         result = {...latest, pending:false};
+        batches.put({...result,repeated:false},key);
         state.put(result,'latest');
         return;
       }
       if (latest?.pending) return abort('Resume the interrupted import first. Refresh to see it.');
+      if (action==='preview') {
+        result={entries:[],expected:latest?.key||'',added:0,total:0};
+        for (const [id,amount] of rows) {
+          const lookup=orders.get(id);
+          lookup.onsuccess=()=>{
+            const saved=lookup.result;
+            const decision=saved===undefined?'New':saved===amount?'Skip repeat':'Amount changed';
+            result.entries.push([id,decision,amount,saved]);
+            if(saved===undefined){result.added++;result.total+=amount;}
+          };
+        }
+        return;
+      }
+      if(expected!==undefined && (latest?.key||'')!==expected) return abort('The register changed. Reload and review the file again.');
       const prior = batches.get(key);
       prior.onsuccess = () => {
         if (prior.result) {
@@ -89,7 +107,7 @@ function transaction(db, action, key, rows) {
             if (entries.length === rows.length) {
               const count = orders.count();
               count.onsuccess = () => {
-                result = {key,entries,added,total,count:count.result,pending:true};
+                result = {key,entries,added,total,count:count.result,pending:true,filename,created:Date.now()};
                 batches.add(result,key);
                 state.put(result,'latest');
               };
@@ -103,13 +121,14 @@ function transaction(db, action, key, rows) {
 
 self.onmessage = async ({data}) => {
   try {
-    const db = await openStore();
-    if (data.action === 'import') {
+    const db = await openStore(data.training);
+    if (['import','preview'].includes(data.action)) {
       if (data.file.size > 2000000) throw Error('File exceeds 2 MB.');
       const rows = parse(new TextDecoder('utf-8',{fatal:true}).decode(await data.file.arrayBuffer()));
       const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
       const key = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
-      const saved = await transaction(db,'import',key,rows);
+      const saved = await transaction(db,data.action,key,rows,data.file.name,data.expected);
+      if(data.action==='preview')return self.postMessage({result:saved});
       if (saved.pending && data.crash) {
         self.postMessage({interrupted:true});
         self.close();

@@ -64,6 +64,13 @@ def handler(root):
                     return self.reply(404, {})
             assets = {
                 "/": ("index.html", "text/html"),
+                "/orders.html": ("orders.html", "text/html"),
+                "/orders.js": ("orders.js", "text/javascript"),
+                "/gate.js": ("gate.js", "text/javascript"),
+                "/desk.css": ("desk.css", "text/css"),
+                "/order-worker.js": ("order-worker.js", "text/javascript"),
+                "/orders.csv": ("orders.csv", "text/csv"),
+                "/overlap.csv": ("overlap.csv", "text/csv"),
                 "/app.js": ("app.js", "text/javascript"),
                 "/style.css": ("style.css", "text/css"),
                 "/evaluation.json": ("evaluation.json", "application/json"),

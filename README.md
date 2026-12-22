@@ -1,14 +1,30 @@
 # Agent Rewind
 
-[**Watch a shop reconcile two order exports · 1 min 23 sec**](https://dgexplores.github.io/agent-rewind/orders.mp4) · [Try it in your browser](https://dgexplores.github.io/agent-rewind/orders.html)
+[**Open the order desk**](https://dgexplores.github.io/agent-rewind/orders.html) · [Watch the store close its books](https://dgexplores.github.io/agent-rewind/orders.mp4) · [Get the CSV template](examples/orders.csv)
 
-A supervisor rejects a file, approves it after review and recovers the batch after a crash. Watch the evening shift catch a repeat order and a conflicting amount. The last nine seconds show the separate local MCP test results.
+A shop exports orders twice a day. If the first import stops and the evening file includes some of the same orders, the operations lead needs to know which sales are already recorded. Agent Rewind saves the orders before preparing the report, then resumes only the unfinished work.
 
-## Review an order import before it writes
+[![Maple Store order desk with three saved orders and an unfinished report](docs/orders.png)](https://dgexplores.github.io/agent-rewind/orders.html)
 
-[Open the order desk](https://dgexplores.github.io/agent-rewind/orders.html). Select the morning CSV and choose **Import & simulate crash**. Reject the proposal first. The register stays unchanged. Repeat and approve, then refresh and resume. Three orders add ₹2,638 once.
+## Close a shift in under a minute
 
-The browser uses a LangGraph pause before the review node. Its approval is session-only. Refreshing before approval cancels the request. After the write, IndexedDB handles recovery. This is a rehearsal on one device.
+| What you see | What to do | What changes |
+| --- | --- | --- |
+| The morning report is missing | Refresh the page, then choose **Finish report** | The report appears. Sales stay at ₹2,638 for three orders. |
+| Two evening orders arrive | Select **Review evening file** | WEB-1802 is already in the register. Only WEB-1804 will count. |
+| The totals look right | Choose **Approve import** | Sales rise by ₹250 to ₹2,888. Five rows become four orders. |
+| Finance needs evidence | Download the closing report and the evening report | The register lists every sale once. The evening file identifies the skipped order. |
+
+**Maple Store** is an isolated exercise. The browser actually imports the morning file and stops its worker before finishing the report. Restart training to repeat it.
+
+## Put it into a shop’s workflow
+
+1. Choose **My order files** for a separate register. Use one store per browser profile and one consistent source of order IDs. Export UTF-8 CSV files with exactly two columns, `order_id,amount_paise`. Enter ₹250 as 25000. Each file accepts up to 10,000 rows or 2 MB.
+2. Choose a file, inspect the projected additions, then approve it. An unchanged order is skipped. A changed amount for an existing ID stops the entire file. Correct it at the source before retrying.
+3. Download the full register for finance and use each file’s report to reconcile exceptions. Store exports in a private backup location. Clearing browser data erases local state.
+4. For a scheduled job, use the [Python importer](#use-it-for-daily-order-imports) with a persistent SQLite store. For supervised automation use the MCP connector below. Browser and Python registers are separate. Choose one as the source of truth.
+
+An approval in the browser lasts for that session. After the write, IndexedDB preserves recovery information. The order desk reconciles records. It does not move money or update an external shop. A shared deployment would need identity, permissions, backups and integration with the store’s order system.
 
 ### Connect a local MCP client
 
@@ -32,31 +48,11 @@ Review the saved rows before approving. SQLite persists the LangGraph interrupt 
 
 To rebuild the browser gate, run `npm ci` in integrations, then `npx esbuild gate.mjs --bundle --minify --format=iife --global-name=RewindGate --outfile=../rewind/web/gate.js`.
 
-**A shop imports orders twice a day. What happens if the import crashes, or the evening file includes orders from the morning?**
-
-Agent Rewind saves each order once and lets the operations team finish an interrupted import. A downloadable report shows which orders were added and which were already on file.
-
-[**Try the order import**](https://dgexplores.github.io/agent-rewind/orders.html) · [**Watch the order workflow**](https://dgexplores.github.io/agent-rewind/orders.mp4) · [Get the sample CSV](https://dgexplores.github.io/agent-rewind/orders.csv)
-
-[![An interrupted order import with three saved orders and a recovery button](docs/orders.png)](https://dgexplores.github.io/agent-rewind/orders.mp4)
-
-## A day at the order desk
-
-| What happens | What the operator does | What to check |
-| --- | --- | --- |
-| Morning export | Select the sample CSV and choose **Import & simulate crash**. | Three orders worth ₹2,638 are saved. The report is still pending. |
-| The tab closes | Reload in the same browser and choose **Resume & build report**. | The batch ID stays the same. The register still has three orders. |
-| Evening export | Select the overlapping batch and choose **Import normally**. | One repeat is skipped. One ₹250 sale brings the register to four orders. |
-| End of shift | Download the reconciliation CSV. | WEB-1802 is marked `already_present` and WEB-1804 is marked `inserted`. |
-| A price changes | Try a known order ID with a different amount. | The whole incoming batch rolls back. Check the flagged ID against the source before retrying. |
-
-Use **Clear order data** for a fresh demonstration. The browser uses a single local register. Clearing site data removes its history. The demo accepts test files up to 2 MB and 10,000 orders. Files stay on the device.
-
 ## Where AI fits
 
 An agent can call the same recovery engine from Python. The engine saves the plan, tracks each tool result and resumes after an interruption. Order IDs and database transactions enforce duplicate checks. Model decisions are evaluated separately, so an experiment cannot change the order register.
 
-[Open the AI recovery lab](https://dgexplores.github.io/agent-rewind/) · [Watch the refund demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
+[Open the AI recovery lab](https://dgexplores.github.io/agent-rewind/lab.html) · [Watch the refund demo](https://dgexplores.github.io/agent-rewind/demo.mp4) · [Download the Python app](https://github.com/dgexplores/agent-rewind/releases/latest/download/agent-rewind.pyz) · [CI results](https://github.com/dgexplores/agent-rewind/actions/workflows/verify.yml)
 
 ## Use it for daily order imports
 
@@ -78,7 +74,7 @@ cd agent-rewind
 python3 -m rewind
 ```
 
-Open [localhost on port 8765](http://127.0.0.1:8765/). If you downloaded the single-file release, run `python3 agent-rewind.pyz` instead. Use `--port 8766` for a busy port or `--data ./fresh-demo` for a separate sandbox.
+Open [the local order desk](http://127.0.0.1:8765/orders.html) or [the workflow lab](http://127.0.0.1:8765/). If you downloaded the single-file release, run `python3 agent-rewind.pyz` instead. Use `--port 8766` for a busy port or `--data ./fresh-demo` for a separate sandbox.
 
 ### One-minute AI recovery demo
 
